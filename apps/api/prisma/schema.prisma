@@ -1,0 +1,323 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PASSENGER
+  DRIVER
+  ADMIN
+  DISPATCHER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum DriverType {
+  INTERNAL
+  EXTERNAL
+  PARTNER
+}
+
+enum ApprovalStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum DriverAvailability {
+  OFFLINE
+  ONLINE
+  ON_TRIP
+}
+
+enum VehicleOwnershipType {
+  COMPANY_OWNED
+  DRIVER_OWNED
+  PARTNER_OWNED
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum RideStatus {
+  REQUESTED
+  ACCEPTED
+  DRIVER_ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ServiceType {
+  RIDE
+  DELIVERY
+}
+
+enum RideCategory {
+  ECONOMY
+  COMFORT
+  EXECUTIVE
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_TRANSFER_MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PENDING_CONFIRMATION
+  PAID_CONFIRMED_BY_DRIVER
+  PAID_CONFIRMED_BY_DISPATCHER
+  DISPUTED
+  CANCELLED
+}
+
+enum PaymentReceiverType {
+  DRIVER
+  COMPANY
+}
+
+enum RideEventType {
+  REQUESTED
+  DRIVER_ASSIGNED
+  ACCEPTED
+  DRIVER_ARRIVED
+  STARTED
+  COMPLETED
+  CANCELLED
+  PAYMENT_CONFIRMED
+  PAYMENT_DISPUTED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  phone        String        @unique
+  email        String?       @unique
+  passwordHash String
+  role         UserRole
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  driver       Driver?
+  passengerRides Ride[]      @relation("PassengerRides")
+  confirmedPayments Payment[] @relation("PaymentConfirmedBy")
+  ratingsGiven Rating[]      @relation("PassengerRatings")
+
+  @@map("users")
+}
+
+model Driver {
+  id             String              @id @default(uuid())
+  userId         String              @unique
+  driverType     DriverType          @default(INTERNAL)
+  approvalStatus ApprovalStatus      @default(PENDING)
+  availability   DriverAvailability  @default(OFFLINE)
+  rating         Decimal             @default(5.0) @db.Decimal(3, 2)
+  totalTrips     Int                 @default(0)
+  commissionRate Decimal             @default(0) @db.Decimal(5, 2)
+  currentLat     Decimal?            @db.Decimal(10, 7)
+  currentLng     Decimal?            @db.Decimal(10, 7)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user           User                @relation(fields: [userId], references: [id])
+  vehicles       Vehicle[]
+  rides          Ride[]
+  locations      RideLocation[]
+  ratings        Rating[]            @relation("DriverRatings")
+  payments       Payment[]           @relation("DriverPayments")
+
+  @@index([availability, approvalStatus])
+  @@map("drivers")
+}
+
+model Vehicle {
+  id             String               @id @default(uuid())
+  driverId       String?
+  ownershipType  VehicleOwnershipType @default(COMPANY_OWNED)
+  brand          String
+  model          String
+  plateNumber    String               @unique
+  color          String
+  year           Int
+  category       RideCategory         @default(ECONOMY)
+  status         VehicleStatus        @default(AVAILABLE)
+  approvalStatus ApprovalStatus       @default(APPROVED)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  driver         Driver?              @relation(fields: [driverId], references: [id])
+  rides          Ride[]
+
+  @@index([status, approvalStatus, category])
+  @@map("vehicles")
+}
+
+model Ride {
+  id                 String        @id @default(uuid())
+  passengerId        String
+  driverId           String?
+  vehicleId          String?
+  serviceType        ServiceType   @default(RIDE)
+  category           RideCategory  @default(ECONOMY)
+  pickupAddress      String
+  pickupLat          Decimal       @db.Decimal(10, 7)
+  pickupLng          Decimal       @db.Decimal(10, 7)
+  destinationAddress String
+  destinationLat     Decimal       @db.Decimal(10, 7)
+  destinationLng     Decimal       @db.Decimal(10, 7)
+  distanceKm         Decimal?      @db.Decimal(8, 2)
+  durationMinutes    Int?
+  status             RideStatus    @default(REQUESTED)
+  estimatedPrice     Decimal       @db.Decimal(12, 2)
+  finalPrice         Decimal?      @db.Decimal(12, 2)
+  paymentMethod      PaymentMethod @default(CASH)
+  paymentStatus      PaymentStatus @default(PENDING)
+  passengerNote      String?
+  cancelReason       String?
+  requestedAt        DateTime      @default(now())
+  acceptedAt         DateTime?
+  driverArrivedAt    DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  passenger          User          @relation("PassengerRides", fields: [passengerId], references: [id])
+  driver             Driver?       @relation(fields: [driverId], references: [id])
+  vehicle            Vehicle?      @relation(fields: [vehicleId], references: [id])
+  locations          RideLocation[]
+  events             RideEvent[]
+  payment            Payment?
+  rating             Rating?
+
+  @@index([passengerId, status])
+  @@index([driverId, status])
+  @@index([createdAt])
+  @@map("rides")
+}
+
+model RideLocation {
+  id        String   @id @default(uuid())
+  rideId    String
+  driverId  String
+  lat       Decimal  @db.Decimal(10, 7)
+  lng       Decimal  @db.Decimal(10, 7)
+  heading   Decimal? @db.Decimal(6, 2)
+  speedKmh  Decimal? @db.Decimal(6, 2)
+  createdAt DateTime @default(now())
+
+  ride      Ride     @relation(fields: [rideId], references: [id])
+  driver    Driver   @relation(fields: [driverId], references: [id])
+
+  @@index([rideId, createdAt])
+  @@map("ride_locations")
+}
+
+model RideEvent {
+  id        String        @id @default(uuid())
+  rideId    String
+  type      RideEventType
+  actorId   String?
+  payload   Json?
+  createdAt DateTime      @default(now())
+
+  ride      Ride          @relation(fields: [rideId], references: [id])
+
+  @@index([rideId, createdAt])
+  @@map("ride_events")
+}
+
+model Payment {
+  id                       String              @id @default(uuid())
+  rideId                   String              @unique
+  method                   PaymentMethod
+  status                   PaymentStatus       @default(PENDING)
+  amount                   Decimal             @db.Decimal(12, 2)
+  currency                 String              @default("AOA")
+  payerUserId              String
+  receiverType             PaymentReceiverType @default(DRIVER)
+  receiverDriverId         String?
+  receiverCompanyAccountId String?
+  externalReference        String?
+  confirmationNote         String?
+  confirmedByUserId        String?
+  confirmedAt              DateTime?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  ride                     Ride                @relation(fields: [rideId], references: [id])
+  receiverDriver           Driver?             @relation("DriverPayments", fields: [receiverDriverId], references: [id])
+  confirmedBy              User?               @relation("PaymentConfirmedBy", fields: [confirmedByUserId], references: [id])
+
+  @@index([status, method])
+  @@map("payments")
+}
+
+model Rating {
+  id          String   @id @default(uuid())
+  rideId      String   @unique
+  passengerId String
+  driverId    String
+  rating      Int
+  comment     String?
+  createdAt   DateTime @default(now())
+
+  ride        Ride     @relation(fields: [rideId], references: [id])
+  passenger   User     @relation("PassengerRatings", fields: [passengerId], references: [id])
+  driver      Driver   @relation("DriverRatings", fields: [driverId], references: [id])
+
+  @@map("ratings")
+}
+
+model PricingRule {
+  id                 String       @id @default(uuid())
+  city               String       @default("Luanda")
+  serviceType        ServiceType  @default(RIDE)
+  category           RideCategory
+  baseFare           Decimal      @db.Decimal(12, 2)
+  pricePerKm         Decimal      @db.Decimal(12, 2)
+  pricePerMinute     Decimal      @default(0) @db.Decimal(12, 2)
+  minimumFare        Decimal      @default(0) @db.Decimal(12, 2)
+  categoryMultiplier Decimal      @default(1.0) @db.Decimal(5, 2)
+  nightMultiplier    Decimal      @default(1.0) @db.Decimal(5, 2)
+  suburbanMultiplier Decimal      @default(1.0) @db.Decimal(5, 2)
+  isActive           Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@unique([city, serviceType, category, isActive])
+  @@map("pricing_rules")
+}
+
+model PopularPlace {
+  id        String   @id @default(uuid())
+  name      String
+  city      String   @default("Luanda")
+  area      String?
+  lat       Decimal  @db.Decimal(10, 7)
+  lng       Decimal  @db.Decimal(10, 7)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([city, isActive])
+  @@map("popular_places")
+}

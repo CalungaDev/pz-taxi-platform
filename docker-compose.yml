@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: pz-taxi-postgres
+    environment:
+      POSTGRES_USER: pz_taxi
+      POSTGRES_PASSWORD: pz_taxi_password
+      POSTGRES_DB: pz_taxi
+    ports:
+      - "5432:5432"
+    volumes:
+      - pz_taxi_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pz_taxi -d pz_taxi"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: pz-taxi-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - pz_taxi_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pz_taxi_pgdata:
+  pz_taxi_redisdata:
