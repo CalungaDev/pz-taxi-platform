@@ -123,7 +123,3 @@ fix/*       -> correcções
 docs/*      -> documentação
 release/*   -> preparação de versão
 ```
-
-## Nota ética
-
-Este projecto não usa assets, marca, imagens, textos proprietários ou código de terceiros como Yango, Uber, Bolt ou inDrive. Referências de mercado são usadas apenas como benchmark de produto e experiência.

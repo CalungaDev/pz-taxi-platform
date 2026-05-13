@@ -15,7 +15,7 @@ export class DispatchService {
         currentLng: { not: null },
         vehicles: { some: { category, status: 'AVAILABLE', approvalStatus: ApprovalStatus.APPROVED } }
       },
-      include: { vehicles: { where: { category, status: 'AVAILABLE', approvalStatus: ApprovalStatus.APPROVED' }, take: 1 }, user: true },
+      include: { vehicles: { where: { category, status: 'AVAILABLE', approvalStatus: ApprovalStatus.APPROVED }, take: 1 }, user: true },
       take: 20
     });
 

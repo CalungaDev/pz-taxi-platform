@@ -27,7 +27,7 @@ class SearchingDriverScreen extends StatelessWidget {
               const Text('Procurando motorista', style: PzTypography.title),
               const Text('Estamos a encontrar o motorista mais próximo.', style: PzTypography.bodySmall),
               const SizedBox(height: PzSpacing.md),
-              LinearProgressIndicator(),
+              const LinearProgressIndicator(),
               const SizedBox(height: PzSpacing.md),
               PzSecondaryButton(label: 'Cancelar viagem', onPressed: () => context.go('/passenger')),
             ]),

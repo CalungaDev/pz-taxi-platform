@@ -65,7 +65,7 @@ export class RidesService {
 
   async cancel(actorId: string, rideId: string, reason?: string) {
     const ride = await this.requireRide(rideId);
-    if ([RideStatus.COMPLETED, RideStatus.CANCELLED].includes(ride.status)) throw new BadRequestException('Corrida não pode ser cancelada neste estado.');
+    if (ride.status === RideStatus.COMPLETED || ride.status === RideStatus.CANCELLED) throw new BadRequestException('Corrida não pode ser cancelada neste estado.');
     return this.prisma.ride.update({
       where: { id: rideId },
       data: { status: RideStatus.CANCELLED, cancelReason: reason, cancelledAt: new Date(), events: { create: { type: RideEventType.CANCELLED, actorId, payload: { reason } } } },

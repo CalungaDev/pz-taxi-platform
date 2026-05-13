@@ -4,10 +4,10 @@ services:
     container_name: pz-taxi-postgres
     environment:
       POSTGRES_USER: pz_taxi
-      POSTGRES_PASSWORD: pz_taxi_password
+      POSTGRES_PASSWORD: Kaylane
       POSTGRES_DB: pz_taxi
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pz_taxi_pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

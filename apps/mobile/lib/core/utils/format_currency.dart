@@ -6,5 +6,5 @@ String formatKz(num value) {
     buffer.write(rounded[i]);
     if (remaining > 1 && remaining % 3 == 1) buffer.write('.');
   }
-  return '${buffer} Kz';
+  return '$buffer Kz';
 }

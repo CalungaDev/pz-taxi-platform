@@ -18,11 +18,11 @@ class PzAddressInput extends StatelessWidget {
       decoration: BoxDecoration(
         color: PzColors.bgMain,
         borderRadius: BorderRadius.circular(PzRadius.card),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.10), blurRadius: 12, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
-          _AddressLine(marker: _CircleMarker(color: PzColors.statusRoute), label: 'Origem', value: origin),
+          _AddressLine(marker: const _CircleMarker(color: PzColors.statusRoute), label: 'Origem', value: origin),
           const Divider(height: 24),
           GestureDetector(
             onTap: onTapDestination,
