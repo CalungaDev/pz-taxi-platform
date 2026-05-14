@@ -1,8 +1,47 @@
-import { PrismaClient, RideCategory, ServiceType, VehicleOwnershipType, VehicleStatus, ApprovalStatus } from '@prisma/client';
+import { PrismaClient, Prisma, RideCategory, ServiceType, VehicleOwnershipType, VehicleStatus, ApprovalStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
+const OFFICIAL_INITIAL_PLATES = ['PZ-00-01', 'PZ-00-02', 'PZ-00-03', 'PZ-00-04', 'PZ-00-05'] as const;
+const OFFICIAL_INITIAL_PLATES_SET = new Set<string>(OFFICIAL_INITIAL_PLATES);
+
+const officialInitialFleet = [
+  { brand: 'Toyota', model: 'Corolla', plateNumber: 'PZ-00-01', color: 'Branco', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
+  { brand: 'Hyundai', model: 'Accent', plateNumber: 'PZ-00-02', color: 'Cinza', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
+  { brand: 'Kia', model: 'Rio', plateNumber: 'PZ-00-03', color: 'Branco', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
+  { brand: 'Toyota', model: 'RAV4', plateNumber: 'PZ-00-04', color: 'Preto', year: 2024, category: RideCategory.COMFORT, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
+  { brand: 'Hyundai', model: 'Tucson', plateNumber: 'PZ-00-05', color: 'Branco', year: 2024, category: RideCategory.COMFORT, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED }
+] satisfies Prisma.VehicleCreateManyInput[];
+
+function validateOfficialInitialFleet() {
+  if (officialInitialFleet.length !== 5) {
+    throw new Error('Seed inicial invalido: deve conter exatamente 5 viaturas oficiais.');
+  }
+
+  const seen = new Set<string>();
+
+  for (const vehicle of officialInitialFleet) {
+    if (!OFFICIAL_INITIAL_PLATES_SET.has(vehicle.plateNumber)) {
+      throw new Error(`Seed inicial invalido: matricula fora do padrao oficial (${vehicle.plateNumber}).`);
+    }
+    if (vehicle.ownershipType !== VehicleOwnershipType.COMPANY_OWNED) {
+      throw new Error(`Seed inicial invalido: ownershipType deve ser COMPANY_OWNED (${vehicle.plateNumber}).`);
+    }
+    if (vehicle.approvalStatus !== ApprovalStatus.APPROVED) {
+      throw new Error(`Seed inicial invalido: approvalStatus deve ser APPROVED (${vehicle.plateNumber}).`);
+    }
+    if (vehicle.status !== VehicleStatus.AVAILABLE) {
+      throw new Error(`Seed inicial invalido: status deve ser AVAILABLE (${vehicle.plateNumber}).`);
+    }
+    if (seen.has(vehicle.plateNumber)) {
+      throw new Error(`Seed inicial invalido: matricula duplicada (${vehicle.plateNumber}).`);
+    }
+    seen.add(vehicle.plateNumber);
+  }
+}
 
 async function main() {
+  validateOfficialInitialFleet();
+
   await prisma.pricingRule.createMany({
     skipDuplicates: true,
     data: [
@@ -14,13 +53,7 @@ async function main() {
 
   await prisma.vehicle.createMany({
     skipDuplicates: true,
-    data: [
-      { brand: 'Toyota', model: 'Corolla', plateNumber: 'LD-00-01-PZ', color: 'Branco', year: 2024, category: RideCategory.COMFORT, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
-      { brand: 'Toyota', model: 'Yaris', plateNumber: 'LD-00-02-PZ', color: 'Branco', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
-      { brand: 'Hyundai', model: 'Accent', plateNumber: 'LD-00-03-PZ', color: 'Cinza', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
-      { brand: 'Kia', model: 'Rio', plateNumber: 'LD-00-04-PZ', color: 'Preto', year: 2024, category: RideCategory.ECONOMY, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED },
-      { brand: 'Toyota', model: 'Camry', plateNumber: 'LD-00-05-PZ', color: 'Preto', year: 2024, category: RideCategory.EXECUTIVE, ownershipType: VehicleOwnershipType.COMPANY_OWNED, status: VehicleStatus.AVAILABLE, approvalStatus: ApprovalStatus.APPROVED }
-    ]
+    data: officialInitialFleet
   });
 
   await prisma.popularPlace.createMany({

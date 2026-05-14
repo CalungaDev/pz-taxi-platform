@@ -66,6 +66,19 @@ GET  /api/v1/users/me
 PATCH /api/v1/users/me
 ```
 
+## Endpoints Sprint 2
+
+```http
+POST  /api/v1/drivers/profile
+GET   /api/v1/drivers/me
+PATCH /api/v1/drivers/availability
+
+POST  /api/v1/vehicles
+GET   /api/v1/vehicles
+GET   /api/v1/vehicles/me
+PATCH /api/v1/vehicles/:id
+```
+
 ## Exemplos
 
 ### Register
