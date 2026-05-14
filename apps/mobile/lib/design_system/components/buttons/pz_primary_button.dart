@@ -21,6 +21,7 @@ class PzPrimaryButton extends StatelessWidget {
           backgroundColor: PzColors.brandPrimary,
           foregroundColor: PzColors.brandContrast,
           disabledBackgroundColor: PzColors.disabled,
+          disabledForegroundColor: const Color(0xFF777777),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PzRadius.button)),
         ),
         child: isLoading

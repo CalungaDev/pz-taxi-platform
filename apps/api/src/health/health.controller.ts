@@ -6,6 +6,6 @@ import { ApiTags } from '@nestjs/swagger';
 export class HealthController {
   @Get()
   health() {
-    return { status: 'ok', service: 'pz-taxi-api', timestamp: new Date().toISOString() };
+    return { status: 'ok' };
   }
 }

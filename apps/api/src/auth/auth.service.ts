@@ -1,51 +1,85 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { AccountStatus, UserRole } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService, private readonly jwt: JwtService) {}
+  constructor(private readonly usersService: UsersService, private readonly jwt: JwtService) {}
 
   async register(dto: RegisterDto) {
-    const exists = await this.prisma.user.findFirst({ where: { OR: [{ phone: dto.phone }, ...(dto.email ? [{ email: dto.email }] : [])] } });
-    if (exists) throw new BadRequestException('Utilizador já existe.');
+    const phoneExists = await this.usersService.findByPhone(dto.phone);
+    const emailExists = dto.email ? await this.usersService.findByEmail(dto.email.toLowerCase()) : null;
+
+    if (phoneExists || emailExists) {
+      throw new BadRequestException('Utilizador ja existe.');
+    }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    const user = await this.prisma.user.create({
-      data: { name: dto.name, phone: dto.phone, email: dto.email, passwordHash, role: dto.role },
-      select: { id: true, name: true, phone: true, email: true, role: true, status: true, createdAt: true }
+    const user = await this.usersService.create({
+      name: dto.name,
+      phone: dto.phone,
+      email: dto.email?.toLowerCase(),
+      passwordHash,
+      role: dto.role ?? UserRole.PASSENGER
     });
 
-    return { user, tokens: this.signTokens(user.id, user.phone, user.role) };
+    return {
+      accessToken: this.generateAccessToken(user.id, user.phone, user.role, user.email),
+      user: this.sanitizeUser(user)
+    };
   }
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { phone: dto.phone } });
-    if (!user) throw new UnauthorizedException('Credenciais inválidas.');
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Credenciais inválidas.');
+    const user = await this.validateUser(dto.identifier, dto.password);
 
     return {
-      user: { id: user.id, name: user.name, phone: user.phone, email: user.email, role: user.role, status: user.status },
-      tokens: this.signTokens(user.id, user.phone, user.role)
+      accessToken: this.generateAccessToken(user.id, user.phone, user.role, user.email),
+      user: this.sanitizeUser(user)
     };
   }
 
   async me(userId: string) {
-    return this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, name: true, phone: true, email: true, role: true, status: true, createdAt: true }
+    const user = await this.usersService.findById(userId);
+    return this.sanitizeUser(user);
+  }
+
+  async validateUser(identifier: string, password: string) {
+    const user = await this.usersService.findByIdentifier(identifier);
+    if (!user) {
+      throw new UnauthorizedException('Credenciais invalidas.');
+    }
+
+    const validPassword = await bcrypt.compare(password, user.passwordHash);
+    if (!validPassword) {
+      throw new UnauthorizedException('Credenciais invalidas.');
+    }
+
+    if (user.status !== AccountStatus.ACTIVE) {
+      throw new UnauthorizedException('Conta inativa.');
+    }
+
+    return user;
+  }
+
+  generateAccessToken(sub: string, phone: string, role: UserRole, email: string | null) {
+    const payload = { sub, role, phone, email };
+    return this.jwt.sign(payload, {
+      secret: process.env.JWT_ACCESS_SECRET ?? 'dev_access',
+      expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m'
     });
   }
 
-  private signTokens(sub: string, phone: string, role: string) {
-    const payload = { sub, phone, role };
+  sanitizeUser(user: { id: string; name: string; phone: string; email: string | null; role: UserRole }) {
     return {
-      accessToken: this.jwt.sign(payload, { secret: process.env.JWT_ACCESS_SECRET ?? 'dev_access', expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m' }),
-      refreshToken: this.jwt.sign(payload, { secret: process.env.JWT_REFRESH_SECRET ?? 'dev_refresh', expiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d' })
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email,
+      role: user.role
     };
   }
 }

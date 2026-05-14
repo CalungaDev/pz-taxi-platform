@@ -21,7 +21,8 @@ export class RegisterDto {
   @MinLength(8)
   password!: string;
 
-  @ApiProperty({ enum: UserRole })
+  @ApiProperty({ enum: UserRole, default: UserRole.PASSENGER })
   @IsEnum(UserRole)
-  role!: UserRole;
+  @IsOptional()
+  role?: UserRole;
 }
