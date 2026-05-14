@@ -1,17 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { DriverAvailability } from '@prisma/client';
-import { IsEnum, IsLatitude, IsLongitude, IsOptional } from 'class-validator';
+import { IsEnum } from 'class-validator';
+
+export const PUBLIC_DRIVER_AVAILABILITY = ['ONLINE', 'OFFLINE'] as const;
+export type PublicDriverAvailability = (typeof PUBLIC_DRIVER_AVAILABILITY)[number];
 
 export class UpdateAvailabilityDto {
-  @ApiProperty({ enum: DriverAvailability })
-  @IsEnum(DriverAvailability)
-  availability!: DriverAvailability;
-
-  @IsOptional()
-  @IsLatitude()
-  lat?: number;
-
-  @IsOptional()
-  @IsLongitude()
-  lng?: number;
+  @ApiProperty({ enum: PUBLIC_DRIVER_AVAILABILITY })
+  @IsEnum(PUBLIC_DRIVER_AVAILABILITY)
+  availability!: PublicDriverAvailability;
 }
