@@ -13,7 +13,13 @@ final pzRouter = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, __) => const SplashScreen()),
     GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-    GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+    GoRoute(
+      path: '/register',
+      builder: (_, state) {
+        final role = state.extra as String? ?? 'PASSENGER';
+        return RegisterScreen(role: role);
+      },
+    ),
     GoRoute(path: '/passenger', builder: (_, __) => const PassengerHomeScreen()),
     GoRoute(path: '/passenger/search', builder: (_, __) => const SearchDestinationScreen()),
     GoRoute(path: '/ride/confirm', builder: (_, __) => const ConfirmRideScreen()),
