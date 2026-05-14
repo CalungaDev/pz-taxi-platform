@@ -79,6 +79,20 @@ GET   /api/v1/vehicles/me
 PATCH /api/v1/vehicles/:id
 ```
 
+## Endpoints Sprint 3
+
+```http
+POST  /api/v1/rides/estimate
+POST  /api/v1/rides
+GET   /api/v1/rides/active
+GET   /api/v1/rides/history
+PATCH /api/v1/rides/:id/cancel
+PATCH /api/v1/rides/:id/accept
+PATCH /api/v1/rides/:id/arrived
+PATCH /api/v1/rides/:id/start
+PATCH /api/v1/rides/:id/complete
+```
+
 ## Exemplos
 
 ### Register
@@ -124,3 +138,8 @@ Resposta esperada de auth:
 - DTO validation global com `ValidationPipe`.
 - `passwordHash` nao e retornado em responses publicas.
 - Roles disponiveis: `PASSENGER`, `DRIVER`, `ADMIN`, `DISPATCHER`.
+
+## Notas de validacao Sprint 3
+
+- Driver approval endpoint ainda nao faz parte do Sprint 3.
+- Para validacao manual do fluxo de aceite de corrida, o `approvalStatus` do motorista pode ser atualizado diretamente no banco (ex.: Prisma Studio).
