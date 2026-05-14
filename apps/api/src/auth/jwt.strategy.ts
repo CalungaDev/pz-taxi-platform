@@ -1,10 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
+import { UserRole } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { UsersService } from '../users/users.service';
+
+type JwtPayload = {
+  sub: string;
+  role: UserRole;
+  phone: string;
+  email: string | null;
+};
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor() {
+  constructor(private readonly usersService: UsersService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -12,7 +21,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: { sub: string; phone: string; role: string }) {
-    return payload;
+  async validate(payload: JwtPayload) {
+    const user = await this.usersService.findById(payload.sub).catch(() => null);
+    if (!user) {
+      throw new UnauthorizedException('Token invalido.');
+    }
+
+    return {
+      sub: user.id,
+      role: user.role,
+      phone: user.phone,
+      email: user.email
+    };
   }
 }
