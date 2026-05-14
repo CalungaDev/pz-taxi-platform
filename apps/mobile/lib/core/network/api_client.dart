@@ -1,9 +1,17 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_config.dart';
 import '../storage/secure_token_storage.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
+
+final secureTokenStorageProvider = Provider<SecureTokenStorage>((ref) => SecureTokenStorage());
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final storage = ref.watch(secureTokenStorageProvider);
+  return ApiClient(storage);
+});
 
 class ApiClient {
   ApiClient(this._tokenStorage)

@@ -13,7 +13,7 @@ class ChooseRoleScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Escolher perfil')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(PzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

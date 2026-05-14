@@ -35,12 +35,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(PzSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(),
+              const SizedBox(height: PzSpacing.lg),
               const Text('Bem-vindo ao PZ Taxi', style: PzTypography.titleLarge),
               const SizedBox(height: PzSpacing.xs),
               const Text('Entra para continuar.', style: PzTypography.bodySmall),
@@ -67,26 +67,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: isLoading
                     ? null
                     : () async {
-                        final router = GoRouter.of(context);
                         await ref.read(authControllerProvider.notifier).login(
                               _identifierController.text.trim(),
                               _passwordController.text.trim(),
                             );
-                        final next = ref.read(authControllerProvider);
-                        if (next.status == AuthStatus.authenticated && mounted) {
-                          if (next.user?.role == 'PASSENGER') {
-                            router.go(RouteNames.passengerHome);
-                          } else if (next.user?.role == 'DRIVER') {
-                            router.go(RouteNames.driverHome);
-                          } else {
-                            router.go(RouteNames.profile);
-                          }
-                        }
                       },
               ),
               const SizedBox(height: PzSpacing.sm),
               PzTextButton(label: 'Criar conta', onPressed: () => context.go(RouteNames.chooseRole)),
-              const Spacer(),
+              const SizedBox(height: PzSpacing.lg),
             ],
           ),
         ),

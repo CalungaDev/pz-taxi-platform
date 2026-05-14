@@ -8,6 +8,7 @@ import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/driver/presentation/screens/driver_home_screen.dart';
 import '../../features/passenger/presentation/screens/passenger_home_screen.dart';
+import '../../features/passenger/presentation/screens/ride_preview_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import 'route_names.dart';
 
@@ -33,6 +34,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => RegisterScreen(role: (state.extra as String?) ?? 'PASSENGER'),
       ),
       GoRoute(path: RouteNames.passengerHome, builder: (_, __) => const PassengerHomeScreen()),
+      GoRoute(path: RouteNames.passengerRidePreview, builder: (_, __) => const RidePreviewScreen()),
       GoRoute(path: RouteNames.driverHome, builder: (_, __) => const DriverHomeScreen()),
       GoRoute(path: RouteNames.profile, builder: (_, __) => const ProfileScreen()),
     ],
@@ -55,7 +57,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (authStatus == AuthStatus.authenticated && user != null) {
         if (user.role == 'PASSENGER') {
-          if (location == RouteNames.passengerHome || location == RouteNames.profile) return null;
+          if (location == RouteNames.passengerHome || location == RouteNames.passengerRidePreview || location == RouteNames.profile) return null;
           return RouteNames.passengerHome;
         }
         if (user.role == 'DRIVER') {

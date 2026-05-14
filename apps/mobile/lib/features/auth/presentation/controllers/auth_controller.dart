@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/api_client.dart';
-import '../../../../core/storage/secure_token_storage.dart';
 import '../../data/auth_api.dart';
 import '../../data/auth_repository.dart';
 import '../../data/models/user_model.dart';
@@ -30,13 +29,6 @@ class AuthState {
     );
   }
 }
-
-final secureTokenStorageProvider = Provider<SecureTokenStorage>((ref) => SecureTokenStorage());
-
-final apiClientProvider = Provider<ApiClient>((ref) {
-  final storage = ref.watch(secureTokenStorageProvider);
-  return ApiClient(storage);
-});
 
 final authApiProvider = Provider<AuthApi>((ref) {
   final client = ref.watch(apiClientProvider);

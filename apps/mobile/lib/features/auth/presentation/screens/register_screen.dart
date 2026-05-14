@@ -97,7 +97,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onPressed: isLoading
                   ? null
                   : () async {
-                      final router = GoRouter.of(context);
                       setState(() {});
                       if (!_validate()) {
                         setState(() {});
@@ -110,16 +109,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             password: _passwordController.text,
                             role: widget.role,
                           );
-                      final next = ref.read(authControllerProvider);
-                      if (next.status == AuthStatus.authenticated && mounted) {
-                        if (next.user?.role == 'PASSENGER') {
-                          router.go(RouteNames.passengerHome);
-                        } else if (next.user?.role == 'DRIVER') {
-                          router.go(RouteNames.driverHome);
-                        } else {
-                          router.go(RouteNames.profile);
-                        }
-                      }
                     },
             ),
             const SizedBox(height: PzSpacing.sm),
